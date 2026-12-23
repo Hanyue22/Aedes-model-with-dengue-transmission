@@ -57,16 +57,13 @@ def get_params(filename, prefix):
 
 def get_baseline_avg():
     if not os.path.exists(BASE_DATA_DIR):
-        print(f"错误: 未找到 Baseline 路径 {BASE_DATA_DIR}")
         return None
 
     base_files = [f for f in os.listdir(BASE_DATA_DIR) if f.endswith('.xlsx')]
     if not base_files:
-        print("错误: Baseline 文件夹内无 .xlsx 文件")
         return None
 
     all_baseline_annual_sums = []
-    print(f"正在处理 {len(base_files)} 个 Baseline 文件计算全球基准...")
 
     for f in base_files:
         df = pd.read_excel(os.path.join(BASE_DATA_DIR, f), header=0)
@@ -80,8 +77,6 @@ def get_baseline_avg():
                 all_baseline_annual_sums.append(year_data.sum())
 
     avg_val = np.mean(all_baseline_annual_sums)
-    print(f"[基准确认] Baseline 平均每年总感染数: {avg_val:.2f} "
-          f"({THRESHOLD_PCT*100:.0f}% 阈值: {avg_val * THRESHOLD_PCT:.2f})")
     return avg_val
 
 
@@ -110,7 +105,6 @@ def find_exp_files(prefix):
 def save_heatmap(plot_data, value_col, title, filename, cmap, fmt, vmax=None, cbar_ticks=None):
     df_raw = pd.DataFrame(plot_data)
     if df_raw.empty:
-        print(f"  [跳过] {filename}: 无数据")
         return
 
     r1_vals = sorted(set(d['R1 Rate'] for d in plot_data))
@@ -170,7 +164,6 @@ def save_heatmap(plot_data, value_col, title, filename, cmap, fmt, vmax=None, cb
 
     fig.savefig(os.path.join(EXP_DATA_DIR, filename), dpi=300)
     plt.close(fig)
-    print(f"  已保存图表: {filename}")
 
 
 def run_integrated_analysis(prefix, global_base_avg):
@@ -178,14 +171,12 @@ def run_integrated_analysis(prefix, global_base_avg):
     exp_files = find_exp_files(prefix)
 
     if not exp_files:
-        print(f"未找到前缀为 mod_{prefix}_ 的实验文件，跳过该组。")
         return
 
     threshold = global_base_avg * THRESHOLD_PCT
 
     raw_metrics = {}
 
-    print(f"\n正在处理 {len(exp_files)} 个 {config['full_name']} 实验文件...")
 
     for f in exp_files:
         fitness, r1 = get_params(f, prefix)
@@ -256,7 +247,6 @@ def run_integrated_analysis(prefix, global_base_avg):
     plot_freq_data = []
     plot_carrier_data = []
 
-    print(f"\n--- {config['full_name']} 统计细节 ---")
     for (fitness, r1), data in raw_metrics.items():
         total_reps = data['total_replicates']
         valid_reps = data['valid_replicates']
@@ -285,14 +275,6 @@ def run_integrated_analysis(prefix, global_base_avg):
         plot_freq_data.append({**base_node, 'Cargo frequency': mean_freq})
         plot_carrier_data.append({**base_node, 'Antibody Carrier': mean_carrier})
 
-        print(
-            f"  [Fitness={fitness}, R1={r1}] "
-            f"样本数: {total_reps} | "
-            f"压制成功率: {success_rate:.2%} | "
-            f"有效样本数: {valid_reps} | "
-            f"跌破阈值年份占比: {below_rate:.2%} | "
-            f"平均总感染: {mean_total_inf:.2f}"
-        )
 
     distorted_cmap = create_distorted_cmap()
     inf_vmax = max(d['Mean Total Infections'] for d in plot_infections_data) if plot_infections_data else None
@@ -347,4 +329,3 @@ if __name__ == "__main__":
         for pfx in TYPE_CONFIG:
             run_integrated_analysis(pfx, global_avg)
 
-        print("\n[全部合并任务顺利完成]")

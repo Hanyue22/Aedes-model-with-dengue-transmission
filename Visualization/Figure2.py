@@ -81,7 +81,6 @@ def weeks_to_cbar_value(weeks):
 def calculate_baseline_means():
     base_files = glob.glob(os.path.join(BASE_DATA_DIR, '*.xlsx'))
     if not base_files:
-        print(f"⚠️ 警告：在 {BASE_DATA_DIR} 中未找到 Baseline 文件！")
         return 20267, 8000
 
     female_means = []
@@ -93,7 +92,6 @@ def calculate_baseline_means():
             female_means.append(df.iloc[15:, 3].mean())
             infection_sums.append(df.iloc[15:, 13].sum())
         except Exception as e:
-            print(f"读取文件 {f} 失败: {e}")
             continue
 
     return np.mean(female_means), np.mean(infection_sums)
@@ -364,12 +362,8 @@ def draw_plots(results, actual_max_gen, base_female_mean, base_inf_mean):
 
 
 if __name__ == "__main__":
-    print("正在计算 Baseline 均值...")
     calculated_female_mean, calculated_inf_mean = calculate_baseline_means()
-    print(f"✅ Baseline 计算完成! \nFertile Female均值: {calculated_female_mean:.2f}\nNative Infections均值: {calculated_inf_mean:.2f}")
 
-    print("\n正在处理实验组数据并绘图...")
     data_results, actual_max = process_data()
     if data_results:
         draw_plots(data_results, actual_max, calculated_female_mean, calculated_inf_mean)
-        print(f"🎉 绘图完成！色彩已优化为绝对纯白无缝过渡。")

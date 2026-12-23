@@ -114,7 +114,6 @@ def weeks_to_cbar_value(weeks):
 def calculate_baseline_means():
     base_files = glob.glob(os.path.join(BASE_DATA_DIR, '*.xlsx'))
     if not base_files:
-        print(f"⚠️ 警告：在 {BASE_DATA_DIR} 中未找到 Baseline 文件！")
         return 20267, 8000
 
     female_means = []
@@ -126,7 +125,6 @@ def calculate_baseline_means():
             female_means.append(df.iloc[15:, 3].mean())
             infection_sums.append(df.iloc[15:, 13].sum())
         except Exception as e:
-            print(f"读取文件 {f} 失败: {e}")
             continue
 
     return np.mean(female_means), np.mean(infection_sums)
@@ -136,7 +134,6 @@ def calculate_baseline_annual_avg():
     base_files = [f for f in os.listdir(BASE_DATA_DIR) if f.startswith('base') and f.endswith('.xlsx')]
     all_baseline_annual_sums = []
 
-    print(f"正在处理 {len(base_files)} 个 Baseline 文件...")
     for f in base_files:
         df = pd.read_excel(os.path.join(BASE_DATA_DIR, f), header=0)
         native_infections = df.iloc[:, 6] - df.iloc[:, 12]
@@ -151,9 +148,6 @@ def calculate_baseline_annual_avg():
     global_base_annual_sum_avg = np.mean(all_baseline_annual_sums)
     threshold = global_base_annual_sum_avg * 0.1
 
-    print(f"\n[基准确认]")
-    print(f"Baseline 平均每年总感染数: {global_base_annual_sum_avg:.2f}")
-    print(f"对比阈值 (10%): {threshold:.2f}")
 
     return global_base_annual_sum_avg, threshold
 
@@ -168,7 +162,6 @@ def process_all_data(threshold):
     ef_grouped = {}
 
     if not file_list:
-        print("⚠️ 未找到实验文件！")
         return None, 0, None
 
     for file in file_list:
@@ -348,7 +341,6 @@ def draw_cd_plots(results, actual_max_gen, base_female_mean, base_inf_mean):
 
     fig1.savefig(os.path.join(EXP_DATA_DIR, "heatmap_metrics_v4_rdbu.png"), dpi=300)
     plt.close(fig1)
-    print("✅ heatmap_metrics_v4_rdbu.png 已保存")
 
     fig2 = plt.figure(figsize=FIG_SIZE)
     ax2 = fig2.add_axes(HEATMAP_RECT)
@@ -411,7 +403,6 @@ def draw_cd_plots(results, actual_max_gen, base_female_mean, base_inf_mean):
 
     fig2.savefig(os.path.join(EXP_DATA_DIR, "heatmap_infections_v3.png"), dpi=300)
     plt.close(fig2)
-    print("✅ heatmap_infections_v3.png 已保存")
 
     fig3 = plt.figure(figsize=FIG_SIZE)
     ax3 = fig3.add_axes(HEATMAP_RECT)
@@ -463,7 +454,6 @@ def draw_cd_plots(results, actual_max_gen, base_female_mean, base_inf_mean):
 
     fig3.savefig(os.path.join(EXP_DATA_DIR, "heatmap_late_annual_infections.png"), dpi=300)
     plt.close(fig3)
-    print("✅ heatmap_late_annual_infections.png 已保存")
 
 
 def draw_line_plots():
@@ -573,7 +563,6 @@ def draw_line_plots():
     fig1.subplots_adjust(bottom=0.25)
     fig1.savefig(os.path.join(EXP_DATA_DIR, "line_dr_r1.png"), dpi=300)
     plt.close(fig1)
-    print("✅ line_dr_r1.png 已保存")
 
     fig2 = plt.figure(figsize=FIG_SIZE)
     ax2 = fig2.add_axes(LINE_PLOT_RECT)
@@ -648,7 +637,6 @@ def draw_line_plots():
     fig2.subplots_adjust(bottom=0.18)
     fig2.savefig(os.path.join(EXP_DATA_DIR, "line_fertile_female.png"), dpi=300)
     plt.close(fig2)
-    print("✅ line_fertile_female.png 已保存")
 
 
 
@@ -740,7 +728,6 @@ def draw_ef_plots(ef_grouped):
 
         fig.savefig(os.path.join(EXP_DATA_DIR, filename), dpi=300)
         plt.close(fig)
-        print(f"✅ {filename} 已保存")
 
     save_heatmap(df_plot1, 'Population Elimination Rate',
                  'success_rate_heatmap.png', 'YlGnBu')
@@ -807,64 +794,24 @@ def draw_replicate_count_heatmap(ef_grouped):
 
     fig.savefig(os.path.join(EXP_DATA_DIR, "heatmap_replicate_count.png"), dpi=300)
     plt.close(fig)
-    print("✅ heatmap_replicate_count.png 已保存")
-
-
-
-def print_ef_statistics(ef_grouped):
-    print("\n" + "=" * 30)
-    print("实验组详细统计数据 (过滤条件升级版):")
-    print("=" * 30)
-
-    for (dr, r1), data in ef_grouped.items():
-        total_reps = data['total_replicates']
-        valid_reps = data['valid_replicates']
-        avg_annual_sums = data['annual_sums_accumulator'] / total_reps
-        overall_avg_total_infections = avg_annual_sums.sum()
-
-        print(f"\n参数组: Drive Rate = {dr}, R1 Rate = {r1}")
-        print(f"总样本数 (Total Replicates): {total_reps}")
-        print(f"成功压制率 (Success Rate): {data['success_count'] / total_reps:.2f}")
-        print(f"全周期总感染均值: {overall_avg_total_infections:.2f}")
-
-        if valid_reps > 0:
-            print(f"有效分析样本数 (未消灭且无Drive loss): {valid_reps}")
-            print(f"有效样本总达标年数: {data['valid_years_below_threshold']} / {valid_reps * TOTAL_YEARS}")
-            print(f"每个有效样本平均达标年数: {data['valid_years_below_threshold'] / valid_reps:.2f} 年")
-        else:
-            print("有效分析样本数: 0 (全部发生 Elimination 或 Drive Loss，热图已自动留白)")
 
 
 
 if __name__ == "__main__":
-    print("=" * 50)
-    print("正在计算 F1CD Baseline 均值...")
     calculated_female_mean, calculated_inf_mean = calculate_baseline_means()
-    print(f"✅ F1CD Baseline: Fertile Female 均值 = {calculated_female_mean:.2f}, "
-          f"Native Infections 均值 = {calculated_inf_mean:.2f}")
 
-    print("\n正在计算 F1EF Baseline 年均感染数...")
     _, ef_threshold = calculate_baseline_annual_avg()
 
-    print("\n正在统一处理实验组数据...")
     cd_results, actual_max, ef_grouped = process_all_data(ef_threshold)
 
     if cd_results is None or ef_grouped is None:
-        print("❌ 未找到实验数据，退出。")
         exit(1)
 
-    print("\n" + "=" * 50)
-    print("绘制 F1CD 图表...")
     draw_cd_plots(cd_results, actual_max, calculated_female_mean, calculated_inf_mean)
     draw_line_plots()
 
-    print("\n绘制 F1EF 图表...")
     draw_ef_plots(ef_grouped)
 
-    print("\n绘制 Replicate 数量热图...")
     draw_replicate_count_heatmap(ef_grouped)
 
-    print_ef_statistics(ef_grouped)
 
-    print("\n🎉 全部 7 张图表绘制完成！")
-    print("注意：infections_threshold_heatmap.png 中 success rate >= 0.9 的格子已留白。")

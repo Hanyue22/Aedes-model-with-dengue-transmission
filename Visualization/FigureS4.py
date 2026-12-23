@@ -30,10 +30,6 @@ files = sorted([
 if not files:
     raise FileNotFoundError(f"在 {script_dir} 下没有找到匹配 '{FILE_PATTERN}' 的文件！")
 
-print(f"📂 找到 {len(files)} 个文件:")
-for f in files:
-    print(f"   - {os.path.basename(f)}")
-
 dfs = [pd.read_excel(f, header=0) for f in files]
 
 stacked = np.stack([df.values for df in dfs], axis=0)
@@ -49,7 +45,6 @@ r1 = df_mean.iloc[15:, COL_R1]
 r2 = df_mean.iloc[15:, COL_R2]
 shooter = df_mean.iloc[15:, COL_SHOOTER]
 
-print(f"✓ 数据加载完成，共 {len(df_mean)} 行，{len(dfs)} 个重复实验取均值")
 
 BASELINE_DIR = os.path.join(os.path.dirname(os.path.dirname(script_dir)),
                             '1.Baseline', 'Baseline')
@@ -66,9 +61,6 @@ if baseline_files:
     n_weeks = min(len(weeks), len(base_mean_ff))
     baseline_weeks = np.arange(1, n_weeks + 1)
     baseline_ff = base_mean_ff.values[:n_weeks]
-    print(f"✓ Baseline 曲线已加载：{len(baseline_files)} 个文件，{n_weeks} 周")
-else:
-    print(f"⚠ 未找到 Baseline 文件（{BASELINE_DIR}），图1 将不绘制 baseline 虚线")
 
 fig1, ax1 = plt.subplots(figsize=FIG_SIZE_SINGLE, dpi=300)
 ax1.plot(weeks, fertile_female, color='steelblue', linewidth=LINE_WIDTH,
@@ -87,7 +79,6 @@ fig1.tight_layout()
 out1 = os.path.join(script_dir, 'fertile_female.png')
 fig1.savefig(out1, dpi=300)
 plt.close(fig1)
-print(f"✓ 图1 已保存: {out1}")
 
 fig2, ax2 = plt.subplots(figsize=FIG_SIZE_SINGLE, dpi=300)
 ax2.plot(weeks, wt, label='Wild-type', linewidth=LINE_WIDTH)
@@ -106,7 +97,6 @@ fig2.subplots_adjust(left=0.12, right=0.75)
 out2 = os.path.join(script_dir, 'allele_frequencies.png')
 fig2.savefig(out2, dpi=300, bbox_inches='tight')
 plt.close(fig2)
-print(f"✓ 图2 已保存: {out2}")
 
 for idx, (df, fpath) in enumerate(zip(dfs, files)):
     rep_weeks = df.index.values[15:] - 15
@@ -145,6 +135,4 @@ for idx, (df, fpath) in enumerate(zip(dfs, files)):
     out_rep = os.path.join(script_dir, f'rep{idx}_{rep_label}.png')
     fig.savefig(out_rep, dpi=300, bbox_inches='tight')
     plt.close(fig)
-    print(f"✓ rep{idx} 已保存: {out_rep}")
 
-print("\n✨ 全部完成！")

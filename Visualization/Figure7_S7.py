@@ -119,7 +119,6 @@ def p_to_stars(p):
     return 'ns'
 
 
-print("📂 正在读取基准组 (Baseline) 数据...")
 base_files = [
     f for f in glob.glob(os.path.join(BASELINE_DIR, '*.xlsx'))
     if not os.path.basename(f).startswith('~$')
@@ -158,9 +157,7 @@ if baseline_reps_s2.size > 0:
     baseline_annual_mean_s2 = np.where(baseline_annual_mean_s2 == 0, 1, baseline_annual_mean_s2)
 else:
     baseline_annual_mean_s2 = np.ones(20)
-print("✓ 基准组数据流解析完毕。")
 
-print("\n🧪 正在读取实验组数据...")
 exp_files = [
     f for f in glob.glob(EXP_FILE_PATTERN)
     if not os.path.basename(f).startswith('~$')
@@ -178,9 +175,7 @@ for f in exp_files:
 raw_exp_dfs = {}
 for param_str, files in exp_groups.items():
     raw_exp_dfs[param_str] = [pd.read_excel(f, header=0) for f in files]
-print(f"✓ 成功加载 {len(exp_groups)} 组实验数据文件。")
 
-print("\n🔄 [Pipeline 1] 开始生成各参数独立趋势图及定量分析...")
 
 pipeline1_data = []
 
@@ -239,11 +234,6 @@ for param_str, dfs in sorted(exp_groups.items(), key=lambda x: float(x[0])):
         start = years_s1[affected[0]]
         end = years_s1[affected[-1]]
         peak = delta[affected].max()
-        print(f"  - Fitness = {param_str}: native cases increase from year {start} to {end}, peak +{peak:.2f}")
-    else:
-        print(f"  - DD {param_str}: no native case increase relative to baseline")
-
-print("\n🔄 [Pipeline 1.5] 生成3-3-1拼图...")
 
 nrows, ncols = 3, 3
 fig_combined, axes = plt.subplots(nrows, ncols, figsize=COMBINED_LABELS["figsize"], dpi=300)
@@ -297,10 +287,8 @@ fig_combined.subplots_adjust(left=0.06, right=0.99, top=0.95, bottom=0.07,
                              hspace=COMBINED_LABELS["hspace"])
 output_filename = 'individual_plots_combined_331.png'
 plt.savefig(output_filename, dpi=300, bbox_inches='tight')
-print(f"\n✓ 3-3-1拼图已保存为: {output_filename}")
 plt.close(fig_combined)
 
-print("\n🔄 [Pipeline 2] 开始生成 2-Panel 全局综合动力学报表...")
 
 data_dict_s2 = {}
 for param_str, dfs in raw_exp_dfs.items():
@@ -331,10 +319,8 @@ for user_val in USER_INPUT_PARAMS:
             matched_key = next((k for k in sorted_params_s2 if np.isclose(float(k), user_float)), None)
             if matched_key:
                 SELECTED_PARAMS.append(matched_key)
-            else:
-                print(f"  ⚠️ 警告: 实验数据中未检测到与对比参数 {user_val} 匹配的文件。")
         except ValueError:
-            print(f"  ⚠️ 警告: 无法识别的参数格式 {user_val}。")
+            pass
 
 num_selected = len(SELECTED_PARAMS)
 
@@ -378,16 +364,6 @@ for i, param_str in enumerate(sorted_params_s2):
                 color=color, linewidth=0.3, edgecolor='black', label=f'{param_str}',
                 error_kw={'ecolor': 'gray', 'capsize': 1.5, 'linewidth': 0.8, 'alpha': 0.8})
 
-        print(f"\n📈 [数据校验对照表] 参数 DD = {param_str} 的归一化对齐结果：")
-        print(
-            f"{'年份(Year)':<12}{'基准组年均值(Baseline)':<24}{'实验组年均值(Exp)':<22}{'归一化比值(Fold Change)':<24}")
-        print("-" * 80)
-        for yr in range(20):
-            print(
-                f"Year {yr + 1:<8}{baseline_annual_mean_s2[yr]:<24.2f}{annual_mean[yr]:<22.2f}{normalized_mean[yr]:<24.4f}")
-        print("-" * 80)
-
-
 year_centers = 16 + np.arange(20) * 52 + 26
 ax3.set_xticks(year_centers)
 ax3.set_xticklabels([f"{y}" for y in range(1, 21)])
@@ -418,7 +394,6 @@ ax1.tick_params(axis='both', labelsize=PANEL3_STYLE["tick_fontsize"], labelbotto
 ax3.tick_params(axis='both', labelsize=PANEL3_STYLE["tick_fontsize"])
 
 
-print(f"\n🔄 [Pipeline 3] 各参数首次超过 Baseline 后 {BURDEN_WINDOW_YEARS} 年感染总量归一化分析...")
 
 six_year_results = {}
 all_raw_ratios = []
@@ -477,19 +452,6 @@ for param_str in sorted_params_s2:
             per_rep_ratios.append(np.nan)
         all_raw_ratios.append((param_str, per_rep_ratios))
 
-header = (f"{'Parameter':<12} {'Start Yr':<10} {'#Yrs':<8} {f'Exp {BURDEN_WINDOW_YEARS}yr Sum':<16} "
-          f"{f'Base {BURDEN_WINDOW_YEARS}yr Sum':<16} {'Ratio':<10} {'SEM':<10} {'p-value':<12} {'Sig':<6}")
-print(f"\n{header}")
-print("-" * len(header))
-for param_str in sorted_params_s2:
-    r = six_year_results[param_str]
-    if r:
-        print(f"{param_str:<12} {r['start_year']:<10} {r['years_used']:<8} "
-              f"{r['exp_sum']:<16.2f} {r['base_sum']:<16.2f} {r['ratio']:<10.4f} {r['sem']:<10.4f} "
-              f"{r['p_value']:<12.4g} {p_to_stars(r['p_value']):<6}")
-    else:
-        print(f"{param_str:<12} {'—':<10} {'—':<8} {'—':<16} {'—':<16} {'—':<10} {'—':<10} {'—':<12} {'—':<6}")
-
 excel_rows = []
 excel_rep_rows = []
 for p_str in [p for p in sorted_params_s2 if six_year_results[p] is not None]:
@@ -513,7 +475,6 @@ for p_str in [p for p in sorted_params_s2 if six_year_results[p] is not None]:
 with pd.ExcelWriter(PVALUE_EXCEL_NAME, engine='openpyxl') as writer:
     pd.DataFrame(excel_rows).to_excel(writer, sheet_name='p-values', index=False)
     pd.DataFrame(excel_rep_rows).to_excel(writer, sheet_name='per-replicate fold change', index=False)
-print(f"\n✓ p 值结果已导出 Excel: {PVALUE_EXCEL_NAME}（星号惯例: ns p≥0.05, * p<0.05, ** p<0.01, *** p<0.001）")
 
 valid_params = [p for p in sorted_params_s2 if six_year_results[p] is not None]
 if valid_params:
@@ -663,7 +624,5 @@ if valid_params:
 
     combined_filename = 'simulation_results_plot_3panels.png'
     plt.savefig(combined_filename, dpi=300, bbox_inches='tight')
-    print(f"\n✓ ✨ 3-Panel 大图表已保存为: {combined_filename}")
     plt.close(fig)
 
-print("\n✅ 所有图表生成完成！")

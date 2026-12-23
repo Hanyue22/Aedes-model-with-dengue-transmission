@@ -80,7 +80,6 @@ def week_formatter(x, pos):
 
 baseline_files = glob.glob(os.path.join(BASELINE_PATH, "*.xlsx"))
 if not baseline_files:
-    print("Warning: 未找到 Baseline 文件")
     base_vmac = 0
     baseline_ts_avg = np.zeros(EXPECTED_LEN)
 else:
@@ -96,7 +95,6 @@ else:
     base_vmac = np.mean(all_vals_scalar)
     baseline_ts_avg = np.mean(baseline_series_list, axis=0) if baseline_series_list else np.zeros(EXPECTED_LEN)
 
-print(f"Baseline: {base_vmac:.2f}")
 
 file_list = glob.glob(os.path.join(OUTPUT_DIR, "sup_drop_*.xlsx"))
 

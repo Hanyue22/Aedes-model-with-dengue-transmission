@@ -65,7 +65,6 @@ def discover_files(directory: Path) -> pd.DataFrame:
     for f in sorted(directory.glob("mod_*.xlsx")):
         info = parse_filename(f.name)
         if info is None:
-            print(f"  ⚠ skipped: {f.name}")
             continue
         info["path"] = f
         records.append(info)
@@ -73,7 +72,6 @@ def discover_files(directory: Path) -> pd.DataFrame:
     df = pd.DataFrame(records)
     for typ in ["hl", "hs"]:
         sub = df[df["type"] == typ]
-        print(f"  {typ}: {len(sub)} files, {sub['rep'].nunique()} unique reps")
     return df
 
 
@@ -89,7 +87,6 @@ def load_data(file_df: pd.DataFrame) -> list[dict]:
         df = df.set_index("Generation")
         df = df.rename(columns=col_map)
         records.append({"type": row["type"], "rep": row["rep"], "df": df})
-    print(f"  Loaded {len(records)} files")
     return records
 
 
@@ -247,29 +244,18 @@ def plot_combined(data: list[dict], output_path: Path):
 
     fig.savefig(output_path, dpi=DPI, bbox_inches="tight", facecolor="white")
     plt.close(fig)
-    print(f"  ✓ Saved {output_path}")
 
 
 def main():
-    print("=" * 60)
-    print("hl vs hs comparison")
-    print(f"Working directory: {SCRIPT_DIR}")
-    print(f"Window: week {START_WEEK}–{END_WEEK} ({YEARS} yrs)")
-    print("=" * 60)
 
-    print("\n[1/3] Scanning for xlsx files …")
     file_df = discover_files(SCRIPT_DIR)
     if file_df.empty:
-        print("No files found. Exiting.")
         return
 
-    print("\n[2/3] Loading data …")
     data = load_data(file_df)
 
-    print("\n[3/3] Plotting …")
     plot_combined(data, SCRIPT_DIR / "combined.png")
 
-    print("\n✅ Done.")
 
 
 if __name__ == "__main__":

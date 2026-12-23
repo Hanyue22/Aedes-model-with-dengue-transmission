@@ -80,11 +80,8 @@ output_filename = 'growth_vs_competition.png'
 plt.savefig(output_filename, dpi=300)
 plt.close(fig)
 
-print(f"✓ 图已保存为: {output_filename}")
 for name, curve, xs in [('concave', concave, c01), ('linear', linear, c01),
                         ('used', used, c_ext)]:
     line = f"  {name:<8} c=0 → {curve[0]:.4f} | c=1 → {curve[np.argmin(np.abs(xs - 1.0))]:.4f}"
     if name == 'used':
         line += f" | c={X_MAX} → {curve[-1]:.4f}"
-    print(line)
-print(f"  分段连续性: mix(1)={rel_mix(1.0):.4f}, concave(1)={rel_concave(1.0):.4f}")

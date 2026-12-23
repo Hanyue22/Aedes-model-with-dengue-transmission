@@ -99,7 +99,6 @@ annual_sem = annual_std / np.sqrt(df_annual.shape[0])
 def _save_and_show(filename):
     if C["save"]:
         plt.savefig(filename, dpi=C["dpi"])
-        print(f"已保存: {filename}")
     if C["show"]:
         plt.show()
 

@@ -82,7 +82,7 @@ for file in pop_files:
             results[param_value].append(native_cases_sum)
 
         except Exception as e:
-            print(f"处理文件 {file} 时出错: {e}")
+            pass
 
 baseline_pattern = re.compile(C["baseline_file_pattern"])
 param_value = C["baseline_param_value"]
@@ -103,7 +103,7 @@ if os.path.isdir(BASELINE_DIR):
                 results[param_value].append(native_cases_sum)
 
             except Exception as e:
-                print(f"处理 Baseline 文件 {file} 时出错: {e}")
+                pass
 
 if not results:
     raise FileNotFoundError("未找到任何匹配的 xlsx 文件。")
@@ -132,7 +132,6 @@ for i, fname in enumerate(C["baseline_ts_files"]):
     all_axes.append(ax)
     fpath = os.path.join(BASELINE_DIR, fname)
     if not os.path.isfile(fpath):
-        print(f"  ⚠ skipped: {fpath}")
         continue
 
     df = pd.read_excel(fpath)
@@ -194,6 +193,5 @@ _ts_label = fig.text(_scatter_bb.x1, (_ts_top + _ts_bottom) / 2, C["ts_ylabel"],
 output_filename = os.path.join(SCRIPT_DIR, "infection_analysis_plot." + C["format"])
 if C["save"]:
     plt.savefig(output_filename, dpi=C["dpi"])
-    print(f"已保存: {output_filename}")
 if C["show"]:
     plt.show()

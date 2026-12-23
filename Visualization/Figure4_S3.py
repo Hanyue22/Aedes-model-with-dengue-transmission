@@ -229,7 +229,6 @@ if __name__ == "__main__":
     if os.path.exists(CACHE_FILE):
         ans = input("Use cached data? (y/n): ").strip().lower()
         if ans == 'y':
-            print("Loading cached data...")
             with open(CACHE_FILE, 'rb') as f:
                 cached_data = pickle.load(f)
 
@@ -248,13 +247,11 @@ if __name__ == "__main__":
         weeks_axis = cached_data['weeks_axis']
         years_axis = cached_data['years_axis']
     else:
-        print("Loading Baseline data...")
         base_files = glob.glob(os.path.join(BASE_DATA_DIR, '*.xlsx'))
         base_mean_cases, base_low_cases, base_high_cases = process_annual_cases(base_files)
         base_full_mean = load_mean_only(base_files)
         base_reps_annual = get_annual_replicates(base_files)
 
-        print("Scanning Experimental data...")
         exp_files = glob.glob(os.path.join(EXP_DATA_DIR, 'sup_*.xlsx'))
         exp_groups = {}
         for f in exp_files:
@@ -270,8 +267,6 @@ if __name__ == "__main__":
         weeks_axis = np.arange(BURN_IN_WEEKS, BURN_IN_WEEKS + TOTAL_YEARS * WEEKS_PER_YEAR)
         years_axis = np.arange(1, TOTAL_YEARS + 1)
 
-        print(f"\n{'Year':<10} | {'Base Mean':<12} | {'Exp Mean':<12} | {'Exp Var':<12} | {'Norm Increase'}")
-        print("-" * 75)
 
         for fail_year, files in sorted(exp_groups.items()):
             exp_mean_cases, exp_low_cases, exp_high_cases = process_annual_cases(files)
@@ -300,8 +295,6 @@ if __name__ == "__main__":
             summary_means.append(np.mean(norm_exp_data))
             summary_sems.append(np.std(norm_exp_data, ddof=1) / np.sqrt(len(norm_exp_data)))
             summary_raw_points.append(norm_exp_data)
-            print(
-                f"{fail_year:<10} | {norm_factor:<12.2f} | {np.mean(exp_window_means):<12.2f} | {np.var(exp_window_means):<12.2f} | {np.mean(norm_exp_data):.2f}x")
 
         with open(CACHE_FILE, 'wb') as f:
             pickle.dump({
@@ -319,7 +312,6 @@ if __name__ == "__main__":
                 'weeks_axis': weeks_axis,
                 'years_axis': years_axis,
             }, f)
-        print(f"Cached -> {CACHE_FILE}")
 
     summary_pvals = []
     summary_tstats = []
@@ -332,13 +324,10 @@ if __name__ == "__main__":
         summary_tstats.append(t_stat)
         summary_pvals.append(p_val)
 
-    print(f"\n{'Failure Yr':<12}{'n':<6}{'Fold Change':<14}{'SEM':<10}{'p-value':<12}{'Sig':<6}")
-    print("-" * 60)
     excel_rows = []
     excel_rep_rows = []
     for yr, m, s, t_st, pv, pts in zip(summary_years, summary_means, summary_sems,
                                        summary_tstats, summary_pvals, summary_raw_points):
-        print(f"{yr:<12}{len(pts):<6}{m:<14.4f}{s:<10.4f}{pv:<12.4g}{p_to_stars(pv):<6}")
         excel_rows.append({
             'Failure Year': yr,
             'n (replicates)': len(pts),
@@ -354,10 +343,7 @@ if __name__ == "__main__":
     with pd.ExcelWriter(os.path.join(OUTPUT_DIR, PVALUE_EXCEL_NAME), engine='openpyxl') as writer:
         pd.DataFrame(excel_rows).to_excel(writer, sheet_name='p-values', index=False)
         pd.DataFrame(excel_rep_rows).to_excel(writer, sheet_name='per-replicate fold change', index=False)
-    print(f"\n✓ p 值结果已导出 Excel: {PVALUE_EXCEL_NAME}"
-          f"（星号惯例: ns p≥0.05, * p<0.05, ** p<0.01, *** p<0.001）")
 
-    print("Generating Allele combined figure...")
     nrows_allele = 3
     ncols_allele = 2
     fig_allele, axes_allele = plt.subplots(
@@ -405,7 +391,6 @@ if __name__ == "__main__":
     plt.savefig(os.path.join(OUTPUT_DIR, "Allele_All_Years.png"), bbox_inches='tight', pil_kwargs={'compress_level': 1})
     plt.close(fig_allele)
 
-    print("Generating Infection Impact figure...")
     num_subplots = len(fig2_data_list)
     nrows_fig2 = math.ceil(num_subplots / ncols)
 
@@ -431,7 +416,6 @@ if __name__ == "__main__":
     plt.savefig(os.path.join(OUTPUT_DIR, "Infection_Impact_All_Years.png"), bbox_inches='tight', pil_kwargs={'compress_level': 1})
     plt.close(fig2)
 
-    print("Generating Aggregated Summary figure...")
     fig3, ax3 = plt.subplots(figsize=PLOT_STYLE["figsize_fig3"], dpi=PLOT_STYLE["dpi"])
     draw_fig3_axis(ax3, summary_years, summary_means, summary_sems, summary_raw_points, summary_pvals)
 
@@ -442,7 +426,6 @@ if __name__ == "__main__":
     plt.savefig(os.path.join(OUTPUT_DIR, "Combined_Failure_Analysis_Line.png"), bbox_inches='tight', pil_kwargs={'compress_level': 1})
     plt.close(fig3)
 
-    print("Generating Full Panel figure...")
     fig_combined = plt.figure(figsize=PLOT_STYLE["figsize_combined"], dpi=PLOT_STYLE["dpi"])
     gs = GridSpec(nrows_fig2 + 2, ncols, figure=fig_combined,
                   height_ratios=[PLOT_STYLE["full_panel_top_row_height"]] * nrows_fig2 + [
@@ -534,4 +517,3 @@ if __name__ == "__main__":
     plt.savefig(os.path.join(OUTPUT_DIR, "Full_Panel_Summary.png"), bbox_inches='tight', pil_kwargs={'compress_level': 1})
     plt.close(fig_combined)
 
-    print("Done! All figures generated successfully.")
